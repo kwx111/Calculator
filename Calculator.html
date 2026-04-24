@@ -5,8 +5,15 @@
     <title>Calculator</title>
 
     <style type="text/css">
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
         body{
             background-color: #818181;
+            font-family: Arial, sans-serif;
         }
         #calculator{
             width:300px;
@@ -18,27 +25,48 @@
             border: 2px solid #908b85;
             border-radius: 20px;
             box-shadow: 7px 10px 34px 1px rgba(0,0,0,0.68), inset -1px -6px 12px 0.1px #89847e;
+            padding: 10px;
+        }
+        #title {
+            padding: 10px 0;
         }
         #entrybox{
             width:80%;
-            height: 65px;
+            height: 70px;
             margin-right: auto;
             margin-left: auto;
             background-color: #c3c2ab;
             border-radius: 6px;
             border: 2px solid #b4b39d;
+            padding: 5px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
         }
         .entry{
-            margin-right: 10px;
-            font-size: 18px;
+            text-align: right;
+            line-height: 1.2;
+            overflow: hidden;
+        }
+        .entry p {
+            margin: 2px 0;
+            word-wrap: break-word;
+        }
+        #answer {
+            font-size: 24px;
+            font-weight: bold;
+            min-height: 28px;
+        }
+        #history {
+            font-size: 14px;
+            color: #555;
+            min-height: 16px;
         }
         #buttons{
             width: 280px;
             height:auto;
             margin-left: 15px;
             margin-top: 15px;
-            display: inline-block;
-            position: absolute;
             color: #fff;
             font-size: 16px;
             font-weight: bold;
@@ -55,6 +83,7 @@
             font-size: 16px;
             font-weight: bold;
             cursor: pointer;
+            vertical-align: top;
         }
         button:active{
             transform: translate(0,3px);
@@ -70,6 +99,8 @@
         #footer{
             margin-top: 40px;
             font-size: 16px;
+            text-align: center;
+            color: #333;
         }
         
         .lock-animation {
@@ -77,9 +108,11 @@
             top: 50%;
             left: 50%;
             transform: translate(-50%, -50%);
-            font-size: 80px;
-            z-index: 1000;
+            font-size: 100px;
+            z-index: 10000;
             display: none;
+            color: #4CAF50;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
         }
         
         .lock-animation.animate {
@@ -100,10 +133,13 @@
                 transform: translate(-50%, -50%) scale(1);
             }
             60% {
-                transform: translate(-50%, -50%) rotate(15deg);
+                transform: translate(-50%, -50%) rotate(20deg);
             }
             80% {
-                transform: translate(-50%, -50%) rotate(-10deg);
+                transform: translate(-50%, -50%) rotate(-15deg);
+            }
+            90% {
+                transform: translate(-50%, -50%) rotate(0deg) scale(1.1);
             }
             100% {
                 opacity: 0;
@@ -117,8 +153,8 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.5);
-            z-index: 999;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 9999;
             display: none;
         }
         
@@ -145,6 +181,7 @@
 
     <script type="text/javascript">
         document.addEventListener('DOMContentLoaded', function() {
+            console.log('Calculator initialized');
 
             var entry = '';
             var ans = '';
@@ -157,6 +194,13 @@
             var historyEl = document.getElementById('history');
             var overlayEl = document.querySelector('.overlay');
             var lockIconEl = document.querySelector('.lock-animation');
+            
+            console.log('Elements found:', {
+                answerEl: answerEl !== null,
+                historyEl: historyEl !== null,
+                overlayEl: overlayEl !== null,
+                lockIconEl: lockIconEl !== null
+            });
 
             function round(val) {
                 val = val.toString().split('');
@@ -178,19 +222,38 @@
             }
 
             function showUnlockAnimation() {
-                overlayEl.classList.add('show');
-                lockIconEl.classList.add('animate');
+                console.log('showUnlockAnimation called');
+                console.log('overlayEl:', overlayEl);
+                console.log('lockIconEl:', lockIconEl);
+                
+                if (overlayEl) {
+                    overlayEl.classList.add('show');
+                    console.log('overlay added show class');
+                }
+                if (lockIconEl) {
+                    lockIconEl.classList.add('animate');
+                    console.log('lockIcon added animate class');
+                }
                 
                 setTimeout(function() {
+                    console.log('Showing alert...');
                     alert('锁已开');
-                    overlayEl.classList.remove('show');
-                    lockIconEl.classList.remove('animate');
+                    console.log('Alert closed');
+                    if (overlayEl) {
+                        overlayEl.classList.remove('show');
+                    }
+                    if (lockIconEl) {
+                        lockIconEl.classList.remove('animate');
+                    }
                 }, 2000);
             }
 
             var buttons = document.querySelectorAll('button');
-            buttons.forEach(function(button) {
+            console.log('Number of buttons:', buttons.length);
+            
+            buttons.forEach(function(button, index) {
                 button.addEventListener('click', function() {
+                    console.log('Button clicked:', index, this.getAttribute('value'));
 
                     entry = this.getAttribute("value");
                     console.log('entry: ' + entry);
@@ -209,18 +272,18 @@
                         current = '';
                         entry = '';
                         log = '';
-                        historyEl.innerHTML = '0';
-                        answerEl.innerHTML = '0';
+                        historyEl.textContent = '0';
+                        answerEl.textContent = '0';
                         decimal = true;
                     } else if (entry === 'ce') {
-                        historyEl.innerHTML = log.slice(0, -current.length);
+                        historyEl.textContent = log.slice(0, -current.length);
                         log = log.slice(0, -current.length);
                         ans = ans.slice(0, -current.length);
                         current = ans;
                         if (log.length === 0 || log === ' ') {
-                            historyEl.innerHTML = '0';
+                            historyEl.textContent = '0';
                         }
-                        answerEl.innerHTML = '0';
+                        answerEl.textContent = '0';
                         entry = '';
                         decimal = true;
                     }
@@ -261,9 +324,9 @@
                                 current += entry;
                             }
                             ans += entry;
-                            answerEl.innerHTML = current;
+                            answerEl.textContent = current;
                             log += entry;
-                            historyEl.innerHTML = log;
+                            historyEl.textContent = log;
                             entry = '';
                         }
                     }
@@ -272,16 +335,16 @@
                         if (current === '' || isNaN(current[current.length - 1])) {
                             current = '0.';
                             ans += entry;
-                            answerEl.innerHTML = '0.';
+                            answerEl.textContent = '0.';
                             log += current;
-                            historyEl.innerHTML = log;
+                            historyEl.textContent = log;
 
                         } else {
                             current = current.concat('.');
                             ans = ans.concat('.');
                             log = ans;
-                            historyEl.innerHTML = ans;
-                            answerEl.innerHTML = current;
+                            historyEl.textContent = ans;
+                            answerEl.textContent = current;
                         }
                         entry = '';
                         decimal = false;
@@ -290,8 +353,8 @@
                         current = '#';
                         ans += entry;
                         log += entry;
-                        historyEl.innerHTML = log;
-                        answerEl.innerHTML = '#';
+                        historyEl.textContent = log;
+                        answerEl.textContent = '#';
                         entry = '';
                         decimal = true;
 
@@ -299,8 +362,8 @@
                         current = '/';
                         ans = round(eval(ans)) + current;
                         log += current;
-                        historyEl.innerHTML = log;
-                        answerEl.innerHTML = '/';
+                        historyEl.textContent = log;
+                        answerEl.textContent = '/';
                         entry = '';
                         decimal = true;
 
@@ -308,8 +371,8 @@
                         current = '*';
                         ans = round(eval(ans)) + current;
                         log += 'x';
-                        historyEl.innerHTML = log;
-                        answerEl.innerHTML = 'x';
+                        historyEl.textContent = log;
+                        answerEl.textContent = 'x';
                         entry = '';
                         decimal = true;
 
@@ -317,8 +380,8 @@
                         current = '-';
                         ans = round(eval(ans)) + current;
                         log += current;
-                        historyEl.innerHTML = log;
-                        answerEl.innerHTML = '-';
+                        historyEl.textContent = log;
+                        answerEl.textContent = '-';
                         entry = '';
                         decimal = true;
 
@@ -326,13 +389,17 @@
                         current = '+';
                         ans = round(eval(ans)) + current;
                         log += current;
-                        historyEl.innerHTML = log;
-                        answerEl.innerHTML = '+';
+                        historyEl.textContent = log;
+                        answerEl.textContent = '+';
                         entry = '';
                         decimal = true;
 
                     } else if (entry === '=') {
+                        console.log('= button pressed, ans =', ans);
+                        console.log('ans === "6#123456#" ?', ans === '6#123456#');
+                        
                         if (ans === '6#123456#') {
+                            console.log('Triggering unlock animation...');
                             showUnlockAnimation();
                             entry = '';
                             current = 'noChange';
@@ -343,16 +410,16 @@
                         } else {
                             try {
                                 current = eval(ans).toString();
-                                answerEl.innerHTML = round(eval(ans));
+                                answerEl.textContent = round(eval(ans));
                                 ans = round(eval(ans));
                                 log += entry + ans;
-                                historyEl.innerHTML = log;
+                                historyEl.textContent = log;
                                 log = ans;
                                 entry = '';
                                 reset = true;
                                 decimal = true;
                             } catch (e) {
-                                answerEl.innerHTML = 'Error';
+                                answerEl.textContent = 'Error';
                                 entry = '';
                             }
                         }
@@ -365,8 +432,8 @@
                     }
 
                     if (historyEl.textContent.length > 22) {
-                        answerEl.innerHTML = '0';
-                        historyEl.innerHTML = 'Digit Limit Met';
+                        answerEl.textContent = '0';
+                        historyEl.textContent = 'Digit Limit Met';
                         current = '';
                         ans = '';
                         log = '';
@@ -383,53 +450,52 @@
     </script>
 </head>
 <body>
-<div class="container">
     <div class="overlay"></div>
     <div class="lock-animation">🔓</div>
     
-    <div id="calculator">
-        <div id="title" class="text-center">
-            <h5><b>Electronic Calculator</b></h5>
+    <div class="container">
+        <div id="calculator">
+            <div id="title" class="text-center">
+                <h5><b>Electronic Calculator</b></h5>
+            </div>
+
+            <div id="entrybox" class="text-right">
+                <div class="entry">
+                    <p id="answer">0</p>
+                </div>
+                <div class="entry">
+                    <p id="history">0</p>
+                </div>
+            </div>
+
+            <div id="buttons">
+                <button class="red" value="ac">AC</button>
+                <button class="red" value="ce">CE</button>
+                <button value="/">&divide;</button>
+                <button value="*">*</button>
+
+                <button value="7">7</button>
+                <button value="8">8</button>
+                <button value="9">9</button>
+                <button value="-">-</button>
+
+                <button value="4">4</button>
+                <button value="5">5</button>
+                <button value="6">6</button>
+                <button value="+">+</button>
+
+                <button value="1">1</button>
+                <button value="2">2</button>
+                <button value="3">3</button>
+                <button value="#">#</button>
+
+                <button id="zero-button" value="0">0</button>
+                <button value=".">.</button>
+                <button value="=">=</button>
+            </div>
         </div>
 
-    <div id="entrybox" class="text-right">
-        <div class="entry">
-            <p id="answer">0</p>
-        </div>
-        <div class="entry">
-            <p id="history">0</p>
-        </div>
+        <div id="footer" class="text-center">Follow Free Code Camp simple by zcj </div>
     </div>
-
-    <div id="buttons">
-        <button class="red" value="ac">AC</button>
-        <button class="red" value="ce">CE</button>
-        <button value="/">&divide;</button>
-        <button value="*">*</button>
-
-        <button value="7">7</button>
-        <button value="8">8</button>
-        <button value="9">9</button>
-        <button value="-">-</button>
-
-        <button value="4">4</button>
-        <button value="5">5</button>
-        <button value="6">6</button>
-        <button value="+">+</button>
-
-        <button value="1">1</button>
-        <button value="2">2</button>
-        <button value="3">3</button>
-        <button value="#">#</button>
-
-        <button id="zero-button" value="0">0</button>
-        <button value=".">.</button>
-        <button value="=">=</button>
-    </div>
-    </div>
-
-
-    <div id="footer" class="text-center">Follow Free Code Camp simple by zcj </div>
-</div>
 </body>
 </html>
