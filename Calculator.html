@@ -177,6 +177,71 @@
             margin-right: auto;
             margin-left: auto;
         }
+        
+        #entrybox.unlock-animation {
+            animation: entryboxUnlock 1.5s ease-in-out;
+        }
+        
+        @keyframes entryboxUnlock {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+            }
+            20% {
+                transform: scale(1.05);
+                box-shadow: 0 0 20px 10px rgba(76, 175, 80, 0.5);
+            }
+            40% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.3);
+            }
+            60% {
+                transform: scale(1.03);
+                box-shadow: 0 0 15px 8px rgba(76, 175, 80, 0.4);
+            }
+            80% {
+                transform: scale(1);
+                box-shadow: 0 0 5px 3px rgba(76, 175, 80, 0.2);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+            }
+        }
+        
+        #entrybox.unlock-animation::after {
+            content: '🔓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            animation: lockIconPulse 1.5s ease-in-out;
+            pointer-events: none;
+        }
+        
+        @keyframes lockIconPulse {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            30% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            70% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+        }
+        
+        #entrybox {
+            position: relative;
+        }
     </style>
 
     <script type="text/javascript">
@@ -194,6 +259,7 @@
             var historyEl = document.getElementById('history');
             var overlayEl = document.querySelector('.overlay');
             var lockIconEl = document.querySelector('.lock-animation');
+            var entryboxEl = document.getElementById('entrybox');
             
             console.log('Elements found:', {
                 answerEl: answerEl !== null,
@@ -223,29 +289,20 @@
 
             function showUnlockAnimation() {
                 console.log('showUnlockAnimation called');
-                console.log('overlayEl:', overlayEl);
-                console.log('lockIconEl:', lockIconEl);
                 
-                if (overlayEl) {
-                    overlayEl.classList.add('show');
-                    console.log('overlay added show class');
-                }
-                if (lockIconEl) {
-                    lockIconEl.classList.add('animate');
-                    console.log('lockIcon added animate class');
+                if (entryboxEl) {
+                    entryboxEl.classList.add('unlock-animation');
+                    console.log('entrybox added unlock-animation class');
                 }
                 
                 setTimeout(function() {
                     console.log('Showing alert...');
-                    alert('锁已开');
+                    alert('开锁成功');
                     console.log('Alert closed');
-                    if (overlayEl) {
-                        overlayEl.classList.remove('show');
+                    if (entryboxEl) {
+                        entryboxEl.classList.remove('unlock-animation');
                     }
-                    if (lockIconEl) {
-                        lockIconEl.classList.remove('animate');
-                    }
-                }, 2000);
+                }, 1500);
             }
 
             var buttons = document.querySelectorAll('button');
@@ -300,7 +357,7 @@
                     }
 
                     if (current !== 'noChange') {
-                        if ((current === '' && isNaN(entry) && entry !== '.' && entry !== '#') || (isNaN(current) && isNaN(entry) && entry !== '.' && entry !== '#')) {
+                        if ((current === '' && isNaN(entry) && entry !== '.' && entry !== '#' && entry !== '=') || (isNaN(current) && isNaN(entry) && entry !== '.' && entry !== '#' && entry !== '=')) {
                             entry = '';
                         }
                     }
