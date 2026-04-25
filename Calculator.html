@@ -31,7 +31,7 @@
             padding: 10px 0;
         }
         #entrybox{
-            width:80%;
+            width:240px;
             height: 70px;
             margin-right: auto;
             margin-left: auto;
@@ -366,8 +366,8 @@
 
             function startGame() {
                 if (!gameStarted) {
-                    gameStarted = true;
                     resetGame();
+                    gameStarted = true;
                     if (gameLoopId) {
                         cancelAnimationFrame(gameLoopId);
                     }
