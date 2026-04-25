@@ -36,12 +36,27 @@
             margin-right: auto;
             margin-left: auto;
             background-color: #c3c2ab;
-            border-radius: 6px;
-            border: 2px solid #b4b39d;
+            background-image: 
+                linear-gradient(0deg, transparent 24%, rgba(0,0,0,0.05) 25%, rgba(0,0,0,0.05) 26%, transparent 27%, transparent 74%, rgba(0,0,0,0.05) 75%, rgba(0,0,0,0.05) 76%, transparent 77%, transparent),
+                linear-gradient(90deg, transparent 24%, rgba(0,0,0,0.05) 25%, rgba(0,0,0,0.05) 26%, transparent 27%, transparent 74%, rgba(0,0,0,0.05) 75%, rgba(0,0,0,0.05) 76%, transparent 77%, transparent);
+            background-size: 4px 4px;
+            border-radius: 2px;
+            border: 4px solid #8b8b7a;
+            border-top-color: #6b6b5a;
+            border-left-color: #6b6b5a;
+            border-right-color: #a0a090;
+            border-bottom-color: #a0a090;
             padding: 5px 10px;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.1);
+            position: relative;
+        }
+        
+        #calculator-display {
             display: flex;
             flex-direction: column;
             justify-content: flex-end;
+            width: 100%;
+            height: 100%;
         }
         .entry{
             text-align: right;
@@ -260,13 +275,265 @@
             var overlayEl = document.querySelector('.overlay');
             var lockIconEl = document.querySelector('.lock-animation');
             var entryboxEl = document.getElementById('entrybox');
+            var calculatorDisplay = document.getElementById('calculator-display');
+            var gameContainer = document.getElementById('game-container');
+            var gameCanvas = document.getElementById('game-canvas');
+            var gameScore = document.getElementById('game-score');
+            var gameOver = document.getElementById('game-over');
             
             console.log('Elements found:', {
                 answerEl: answerEl !== null,
                 historyEl: historyEl !== null,
                 overlayEl: overlayEl !== null,
-                lockIconEl: lockIconEl !== null
+                lockIconEl: lockIconEl !== null,
+                calculatorDisplay: calculatorDisplay !== null,
+                gameContainer: gameContainer !== null,
+                gameCanvas: gameCanvas !== null
             });
+
+            var gameMode = false;
+            var gameStarted = false;
+            var gameLoopId = null;
+            var ctx = null;
+            var canvasWidth = 220;
+            var canvasHeight = 60;
+            var groundHeight = 10;
+            
+            var dinosaur = {
+                x: 30,
+                y: 0,
+                width: 20,
+                height: 20,
+                velocityY: 0,
+                isJumping: false,
+                gravity: 0.8,
+                jumpPower: -10
+            };
+            
+            var obstacles = [];
+            var score = 0;
+            var gameSpeed = 3;
+            var frameCount = 0;
+            var obstacleInterval = 80;
+
+            function initGame() {
+                if (gameCanvas) {
+                    ctx = gameCanvas.getContext('2d');
+                }
+                resetGame();
+            }
+
+            function resetGame() {
+                dinosaur.y = canvasHeight - groundHeight - dinosaur.height;
+                dinosaur.velocityY = 0;
+                dinosaur.isJumping = false;
+                obstacles = [];
+                score = 0;
+                gameSpeed = 3;
+                frameCount = 0;
+                obstacleInterval = 80;
+                
+                if (gameScore) {
+                    gameScore.textContent = 'Score: 0';
+                }
+                if (gameOver) {
+                    gameOver.style.display = 'none';
+                }
+                gameStarted = false;
+            }
+
+            function startGame() {
+                if (!gameStarted) {
+                    gameStarted = true;
+                    resetGame();
+                    if (gameLoopId) {
+                        cancelAnimationFrame(gameLoopId);
+                    }
+                    gameLoop();
+                }
+            }
+
+            function jump() {
+                if (gameMode && gameStarted && !dinosaur.isJumping) {
+                    dinosaur.isJumping = true;
+                    dinosaur.velocityY = dinosaur.jumpPower;
+                }
+            }
+
+            function createObstacle() {
+                var obstacleHeight = Math.random() * 10 + 10;
+                obstacles.push({
+                    x: canvasWidth,
+                    y: canvasHeight - groundHeight - obstacleHeight,
+                    width: 10,
+                    height: obstacleHeight
+                });
+            }
+
+            function updateGame() {
+                frameCount++;
+                
+                if (frameCount % obstacleInterval === 0) {
+                    createObstacle();
+                }
+                
+                if (dinosaur.isJumping) {
+                    dinosaur.velocityY += dinosaur.gravity;
+                    dinosaur.y += dinosaur.velocityY;
+                    
+                    var groundY = canvasHeight - groundHeight - dinosaur.height;
+                    if (dinosaur.y >= groundY) {
+                        dinosaur.y = groundY;
+                        dinosaur.velocityY = 0;
+                        dinosaur.isJumping = false;
+                    }
+                }
+                
+                for (var i = obstacles.length - 1; i >= 0; i--) {
+                    obstacles[i].x -= gameSpeed;
+                    
+                    if (obstacles[i].x + obstacles[i].width < 0) {
+                        obstacles.splice(i, 1);
+                        score++;
+                        if (gameScore) {
+                            gameScore.textContent = 'Score: ' + score;
+                        }
+                        
+                        if (score % 10 === 0 && score > 0) {
+                            gameSpeed += 0.5;
+                            if (obstacleInterval > 40) {
+                                obstacleInterval -= 5;
+                            }
+                        }
+                    }
+                }
+                
+                for (var i = 0; i < obstacles.length; i++) {
+                    if (checkCollision(dinosaur, obstacles[i])) {
+                        endGame();
+                        return;
+                    }
+                }
+            }
+
+            function checkCollision(dino, obstacle) {
+                var dinoRight = dino.x + dino.width - 3;
+                var dinoBottom = dino.y + dino.height - 3;
+                var dinoLeft = dino.x + 3;
+                var dinoTop = dino.y + 3;
+                
+                var obsRight = obstacle.x + obstacle.width;
+                var obsBottom = obstacle.y + obstacle.height;
+                var obsLeft = obstacle.x;
+                var obsTop = obstacle.y;
+                
+                if (dinoRight > obsLeft && dinoLeft < obsRight && dinoBottom > obsTop && dinoTop < obsBottom) {
+                    return true;
+                }
+                return false;
+            }
+
+            function endGame() {
+                gameStarted = false;
+                if (gameLoopId) {
+                    cancelAnimationFrame(gameLoopId);
+                    gameLoopId = null;
+                }
+                if (gameOver) {
+                    gameOver.style.display = 'block';
+                }
+            }
+
+            function drawGame() {
+                if (!ctx) return;
+                
+                ctx.fillStyle = '#f7f7f7';
+                ctx.fillRect(0, 0, canvasWidth, canvasHeight);
+                
+                ctx.fillStyle = '#535353';
+                ctx.fillRect(0, canvasHeight - groundHeight, canvasWidth, groundHeight);
+                
+                ctx.fillStyle = '#fff';
+                for (var i = 0; i < canvasWidth; i += 4) {
+                    ctx.fillRect(i, canvasHeight - groundHeight + 2, 2, 2);
+                }
+                
+                ctx.fillStyle = '#535353';
+                var dinoX = dinosaur.x;
+                var dinoY = dinosaur.y;
+                var dinoW = dinosaur.width;
+                var dinoH = dinosaur.height;
+                
+                ctx.fillRect(dinoX + 2, dinoY, dinoW - 4, dinoH - 6);
+                ctx.fillRect(dinoX, dinoY + 2, 4, dinoH - 10);
+                ctx.fillRect(dinoX + dinoW - 4, dinoY + 2, 4, dinoH - 10);
+                
+                ctx.fillStyle = '#fff';
+                ctx.fillRect(dinoX + dinoW - 8, dinoY + 4, 3, 3);
+                ctx.fillStyle = '#535353';
+                ctx.fillRect(dinoX + dinoW - 7, dinoY + 5, 2, 2);
+                
+                if (!dinosaur.isJumping && gameStarted) {
+                    var legOffset = Math.floor(frameCount / 5) % 2 === 0 ? 2 : 0;
+                    ctx.fillRect(dinoX + 4, dinoY + dinoH - 6, 4, 6 + legOffset);
+                    ctx.fillRect(dinoX + dinoW - 8, dinoY + dinoH - 6, 4, 6 - legOffset);
+                } else {
+                    ctx.fillRect(dinoX + 4, dinoY + dinoH - 6, 4, 6);
+                    ctx.fillRect(dinoX + dinoW - 8, dinoY + dinoH - 6, 4, 6);
+                }
+                
+                ctx.fillStyle = '#535353';
+                for (var i = 0; i < obstacles.length; i++) {
+                    var obs = obstacles[i];
+                    ctx.fillRect(obs.x, obs.y, obs.width, obs.height);
+                    ctx.fillStyle = '#737373';
+                    ctx.fillRect(obs.x + 1, obs.y + 1, obs.width - 2, 2);
+                    ctx.fillRect(obs.x + 1, obs.y + 1, 2, obs.height - 2);
+                    ctx.fillStyle = '#535353';
+                }
+                
+                if (gameMode && !gameStarted) {
+                    ctx.fillStyle = '#666';
+                    ctx.font = '10px monospace';
+                    ctx.textAlign = 'center';
+                    if (!gameOver || gameOver.style.display === 'none') {
+                        ctx.fillText('Press AC to start', canvasWidth / 2, canvasHeight / 2);
+                    }
+                }
+            }
+
+            function gameLoop() {
+                updateGame();
+                drawGame();
+                gameLoopId = requestAnimationFrame(gameLoop);
+            }
+
+            function enterGameMode() {
+                gameMode = true;
+                if (calculatorDisplay) {
+                    calculatorDisplay.style.display = 'none';
+                }
+                if (gameContainer) {
+                    gameContainer.style.display = 'block';
+                }
+                initGame();
+                drawGame();
+            }
+
+            function exitGameMode() {
+                gameMode = false;
+                gameStarted = false;
+                if (gameLoopId) {
+                    cancelAnimationFrame(gameLoopId);
+                    gameLoopId = null;
+                }
+                if (calculatorDisplay) {
+                    calculatorDisplay.style.display = 'flex';
+                }
+                if (gameContainer) {
+                    gameContainer.style.display = 'none';
+                }
+            }
 
             function round(val) {
                 val = val.toString().split('');
@@ -314,6 +581,22 @@
 
                     entry = this.getAttribute("value");
                     console.log('entry: ' + entry);
+
+                    if (gameMode) {
+                        if (entry === 'ac') {
+                            if (gameStarted) {
+                                resetGame();
+                                drawGame();
+                            } else {
+                                startGame();
+                            }
+                        } else if (entry === '=') {
+                            jump();
+                        } else if (entry === 'ce') {
+                            exitGameMode();
+                        }
+                        return;
+                    }
 
                     if (reset) {
                         if (entry === '/' || entry === '*' || entry === '-' || entry === '+' || entry === '#') {
@@ -454,10 +737,18 @@
                     } else if (entry === '=') {
                         console.log('= button pressed, ans =', ans);
                         console.log('ans === "6#123456#" ?', ans === '6#123456#');
+                        console.log('ans === "123#321" ?', ans === '123#321');
                         
                         if (ans === '6#123456#') {
                             console.log('Triggering unlock animation...');
                             showUnlockAnimation();
+                            entry = '';
+                            current = 'noChange';
+                            reset = true;
+                            decimal = true;
+                        } else if (ans === '123#321') {
+                            console.log('Triggering game mode...');
+                            enterGameMode();
                             entry = '';
                             current = 'noChange';
                             reset = true;
@@ -517,11 +808,21 @@
             </div>
 
             <div id="entrybox" class="text-right">
-                <div class="entry">
-                    <p id="answer">0</p>
+                <div id="calculator-display">
+                    <div class="entry">
+                        <p id="answer">0</p>
+                    </div>
+                    <div class="entry">
+                        <p id="history">0</p>
+                    </div>
                 </div>
-                <div class="entry">
-                    <p id="history">0</p>
+                <div id="game-container" style="display: none; width: 100%; height: 100%; position: relative; background-color: #f7f7f7;">
+                    <canvas id="game-canvas" width="220" height="60"></canvas>
+                    <div id="game-score" style="position: absolute; top: 5px; right: 5px; font-family: monospace; font-size: 12px; color: #666;">Score: 0</div>
+                    <div id="game-over" style="display: none; position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); font-family: monospace; font-size: 14px; color: #666; text-align: center;">
+                        GAME OVER<br>
+                        <span style="font-size: 10px;">Press AC to restart</span>
+                    </div>
                 </div>
             </div>
 
