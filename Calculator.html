@@ -3,12 +3,17 @@
 <head>
     <meta charset="UTF-8">
     <title>Calculator</title>
-    <script src="//ajax.googleapis.com/ajax/libs/jquery/2.0.3/jquery.min.js"></script>
-    <link rel="stylesheet" href="http://cdn.bootcss.com/bootstrap/3.3.0/css/bootstrap.min.css">
 
     <style type="text/css">
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
         body{
             background-color: #818181;
+            font-family: Arial, sans-serif;
         }
         #calculator{
             width:300px;
@@ -20,27 +25,48 @@
             border: 2px solid #908b85;
             border-radius: 20px;
             box-shadow: 7px 10px 34px 1px rgba(0,0,0,0.68), inset -1px -6px 12px 0.1px #89847e;
+            padding: 10px;
+        }
+        #title {
+            padding: 10px 0;
         }
         #entrybox{
             width:80%;
-            height: 65px;
+            height: 70px;
             margin-right: auto;
             margin-left: auto;
             background-color: #c3c2ab;
             border-radius: 6px;
             border: 2px solid #b4b39d;
+            padding: 5px 10px;
+            display: flex;
+            flex-direction: column;
+            justify-content: flex-end;
         }
         .entry{
-            margin-right: 10px;
-            font-size: 18px;
+            text-align: right;
+            line-height: 1.2;
+            overflow: hidden;
+        }
+        .entry p {
+            margin: 2px 0;
+            word-wrap: break-word;
+        }
+        #answer {
+            font-size: 24px;
+            font-weight: bold;
+            min-height: 28px;
+        }
+        #history {
+            font-size: 14px;
+            color: #555;
+            min-height: 16px;
         }
         #buttons{
             width: 280px;
             height:auto;
             margin-left: 15px;
             margin-top: 15px;
-            display: inline-block;
-            position: absolute;
             color: #fff;
             font-size: 16px;
             font-weight: bold;
@@ -53,16 +79,15 @@
             border-radius: 8px;
             background-color: #3a3a3a;
             box-shadow: 0 3px 0 0 #222121, inset -1px -3px 10px 1px #515151;
+            color: #fff;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            vertical-align: top;
         }
         button:active{
             transform: translate(0,3px);
             box-shadow: none;
-        }
-        #equal-button{
-            height: 90px;
-            margin-top: -50px;
-            margin-left: 12px;
-            position: absolute;
         }
         #zero-button{
             width: 117px;
@@ -74,12 +99,154 @@
         #footer{
             margin-top: 40px;
             font-size: 16px;
+            text-align: center;
+            color: #333;
+        }
+        
+        .lock-animation {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 100px;
+            z-index: 10000;
+            display: none;
+            color: #4CAF50;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .lock-animation.animate {
+            display: block;
+            animation: unlock 2s ease-in-out forwards;
+        }
+        
+        @keyframes unlock {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            20% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            40% {
+                transform: translate(-50%, -50%) scale(1);
+            }
+            60% {
+                transform: translate(-50%, -50%) rotate(20deg);
+            }
+            80% {
+                transform: translate(-50%, -50%) rotate(-15deg);
+            }
+            90% {
+                transform: translate(-50%, -50%) rotate(0deg) scale(1.1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: rgba(0, 0, 0, 0.6);
+            z-index: 9999;
+            display: none;
+        }
+        
+        .overlay.show {
+            display: block;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .text-right {
+            text-align: right;
+        }
+        
+        .container {
+            width: 100%;
+            padding-right: 15px;
+            padding-left: 15px;
+            margin-right: auto;
+            margin-left: auto;
+        }
+        
+        #entrybox.unlock-animation {
+            animation: entryboxUnlock 1.5s ease-in-out;
+        }
+        
+        @keyframes entryboxUnlock {
+            0% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.7);
+            }
+            20% {
+                transform: scale(1.05);
+                box-shadow: 0 0 20px 10px rgba(76, 175, 80, 0.5);
+            }
+            40% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.3);
+            }
+            60% {
+                transform: scale(1.03);
+                box-shadow: 0 0 15px 8px rgba(76, 175, 80, 0.4);
+            }
+            80% {
+                transform: scale(1);
+                box-shadow: 0 0 5px 3px rgba(76, 175, 80, 0.2);
+            }
+            100% {
+                transform: scale(1);
+                box-shadow: 0 0 0 0 rgba(76, 175, 80, 0);
+            }
+        }
+        
+        #entrybox.unlock-animation::after {
+            content: '🔓';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            font-size: 40px;
+            animation: lockIconPulse 1.5s ease-in-out;
+            pointer-events: none;
+        }
+        
+        @keyframes lockIconPulse {
+            0% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(0.5);
+            }
+            30% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1.2);
+            }
+            70% {
+                opacity: 1;
+                transform: translate(-50%, -50%) scale(1);
+            }
+            100% {
+                opacity: 0;
+                transform: translate(-50%, -50%) scale(1.5);
+            }
+        }
+        
+        #entrybox {
+            position: relative;
         }
     </style>
 
     <script type="text/javascript">
-        // final draft
-        $(document).ready(function() {
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('Calculator initialized');
 
             var entry = '';
             var ans = '';
@@ -88,7 +255,19 @@
             var decimal = true;
             var reset = '';
 
-            // round function if answer includes a decimal
+            var answerEl = document.getElementById('answer');
+            var historyEl = document.getElementById('history');
+            var overlayEl = document.querySelector('.overlay');
+            var lockIconEl = document.querySelector('.lock-animation');
+            var entryboxEl = document.getElementById('entrybox');
+            
+            console.log('Elements found:', {
+                answerEl: answerEl !== null,
+                historyEl: historyEl !== null,
+                overlayEl: overlayEl !== null,
+                lockIconEl: lockIconEl !== null
+            });
+
             function round(val) {
                 val = val.toString().split('');
                 if (val.indexOf('.') !== -1) {
@@ -108,235 +287,272 @@
                 }
             }
 
-            $('button').click(function() {
-
-                entry = $(this).attr("value");
-                console.log('entry: ' + entry);
-
-                //reset for log after answer to equation.
-                if (reset) {
-                    if (entry === '/' || entry === '*' || entry === '-' || entry === '+') {
-                        log = ans;
-                    } else {
-                        ans = '';
-                    }
+            function showUnlockAnimation() {
+                console.log('showUnlockAnimation called');
+                
+                if (entryboxEl) {
+                    entryboxEl.classList.add('unlock-animation');
+                    console.log('entrybox added unlock-animation class');
                 }
-                reset = false;
-
-                // All clear or Clear Entry
-                if (entry === 'ac' || entry === 'ce' && current === 'noChange') {
-                    ans = '';
-                    current = '';
-                    entry = '';
-                    log = '';
-                    $('#history').html('0');
-                    $('#answer').html('0');
-                    decimal = true;
-                } else if (entry === 'ce') {
-                    $('#history').html(log.slice(0, -current.length));
-                    log = log.slice(0, -current.length);
-                    ans = ans.slice(0, -current.length);
-                    current = ans;
-                    if (log.length === 0 || log === ' ') {
-                        $('#history').html('0');
+                
+                setTimeout(function() {
+                    console.log('Showing alert...');
+                    alert('开锁成功');
+                    console.log('Alert closed');
+                    if (entryboxEl) {
+                        entryboxEl.classList.remove('unlock-animation');
                     }
-                    $('#answer').html('0');
-                    entry = '';
-                    decimal = true;
-                }
+                }, 1500);
+            }
 
-                // prevents more than one deciminal in a number
-                if (entry === '.' || entry === '0.') {
-                    if (!decimal) {
-                        entry = '';
-                    }
-                }
+            var buttons = document.querySelectorAll('button');
+            console.log('Number of buttons:', buttons.length);
+            
+            buttons.forEach(function(button, index) {
+                button.addEventListener('click', function() {
+                    console.log('Button clicked:', index, this.getAttribute('value'));
 
-                // prevents improper use of first digit
-                if (ans.length === 0 && isNaN(entry) && entry !== '.' || ans.length === 0 && entry === '0') {
-                    entry = '';
-                    ans = '';
-                }
+                    entry = this.getAttribute("value");
+                    console.log('entry: ' + entry);
 
-                // prevents extra operators
-                if (current !== 'noChange') {
-                    if (current === '' && isNaN(entry) && entry !== '.' || isNaN(current) && isNaN(entry) && entry !== '.') {
-                        entry = '';
-                    }
-                }
-
-                // digit combining
-                while (Number(entry) || entry === '0' || current === '.') {
-
-                    if (isNaN(current) && entry === '0' && current !== '.') {
-                        entry = '';
-                    } else if (isNaN(current) && Number(entry) && current !== '.') {
-                        current = '';
-                    }
-                    if (entry === '.') {
-                        decimal = false;
-                    }
-                    if (current === '0.' && isNaN(entry)) {
-                        entry = '';
-                    } else {
-                        if (current[current.length - 1] === '.') {
-                            current = current.concat(entry);
+                    if (reset) {
+                        if (entry === '/' || entry === '*' || entry === '-' || entry === '+' || entry === '#') {
+                            log = ans;
                         } else {
-                            current += entry;
+                            ans = '';
                         }
-                        ans += entry;
-                        $('#answer').html(current);
-                        log += entry;
-                        $('#history').html(log);
-                        entry = '';
                     }
-                }
+                    reset = false;
 
-                // Operation list
-
-                if (entry === '.') {
-                    if (current === '' || isNaN(current[current.length - 1])) {
-                        current = '0.';
-                        ans += entry;
-                        $('#answer').html('0.');
-                        log += current;
-                        $('#history').html(log);
-
-                    } else {
-                        current = current.concat('.');
-                        ans = ans.concat('.');
-                        log = ans;
-                        $('#history').html(ans);
-                        $('#answer').html(current);
-                    }
-                    entry = '';
-                    decimal = false;
-
-                } else if (entry === '/') {
-                    current = '/';
-                    ans = round(eval(ans)) + current;
-                    log += current;
-                    $('#history').html(log);
-                    $('#answer').html('/');
-                    entry = '';
-                    decimal = true;
-
-                } else if (entry === '*') {
-                    current = '*';
-                    ans = round(eval(ans)) + current;
-                    log += 'x';
-                    $('#history').html(log);
-                    $('#answer').html('x');
-                    entry = '';
-                    decimal = true;
-
-                } else if (entry === '-') {
-                    current = '-';
-                    ans = round(eval(ans)) + current;
-                    log += current;
-                    $('#history').html(log);
-                    $('#answer').html('-');
-                    entry = '';
-                    decimal = true;
-
-                } else if (entry === '+') {
-                    current = '+';
-                    ans = round(eval(ans)) + current;
-                    log += current;
-                    $('#history').html(log);
-                    $('#answer').html('+');
-                    entry = '';
-                    decimal = true;
-
-                } else if (entry === '=') {
-                    if (current[current.length - 1] === '.') {
+                    if (entry === 'ac' || (entry === 'ce' && current === 'noChange')) {
+                        ans = '';
+                        current = '';
                         entry = '';
-                    } else {
-                        current = eval(ans).toString();
-                        $('#answer').html(round(eval(ans)));
-                        ans = round(eval(ans));
-                        log += entry + ans;
-                        $('#history').html(log);
-                        log = ans;
+                        log = '';
+                        historyEl.textContent = '0';
+                        answerEl.textContent = '0';
+                        decimal = true;
+                    } else if (entry === 'ce') {
+                        historyEl.textContent = log.slice(0, -current.length);
+                        log = log.slice(0, -current.length);
+                        ans = ans.slice(0, -current.length);
+                        current = ans;
+                        if (log.length === 0 || log === ' ') {
+                            historyEl.textContent = '0';
+                        }
+                        answerEl.textContent = '0';
                         entry = '';
-                        reset = true;
                         decimal = true;
                     }
-                    current = 'noChange';
-                }
-                entry = '';
 
-                if (reset) {
-                    log = '';
-                }
+                    if (entry === '.' || entry === '0.') {
+                        if (!decimal) {
+                            entry = '';
+                        }
+                    }
 
-                // max digits on screen
-                if ($('#entry').children().text().length > 8 || $('#history').text().length > 22) {
-                    $('#answer').html('0');
-                    $('#history').html('Digit Limit Met');
-                    current = '';
-                    ans = '';
-                    log = '';
-                    decimal = true;
-                }
+                    if ((ans.length === 0 && isNaN(entry) && entry !== '.' && entry !== '#') || (ans.length === 0 && entry === '0')) {
+                        entry = '';
+                        ans = '';
+                    }
 
-                console.log('decimal: ' + decimal);
-                console.log('current: ' + current);
-                console.log('answer: ' + ans);
-                console.log($('#history').text().length);
+                    if (current !== 'noChange') {
+                        if ((current === '' && isNaN(entry) && entry !== '.' && entry !== '#' && entry !== '=') || (isNaN(current) && isNaN(entry) && entry !== '.' && entry !== '#' && entry !== '=')) {
+                            entry = '';
+                        }
+                    }
+
+                    while (Number(entry) || entry === '0' || current === '.' || entry === '#') {
+
+                        if (isNaN(current) && entry === '0' && current !== '.') {
+                            entry = '';
+                        } else if (isNaN(current) && Number(entry) && current !== '.') {
+                            current = '';
+                        }
+                        if (entry === '.') {
+                            decimal = false;
+                        }
+                        if (current === '0.' && isNaN(entry) && entry !== '#') {
+                            entry = '';
+                        } else {
+                            if (current[current.length - 1] === '.') {
+                                current = current.concat(entry);
+                            } else {
+                                current += entry;
+                            }
+                            ans += entry;
+                            answerEl.textContent = current;
+                            log += entry;
+                            historyEl.textContent = log;
+                            entry = '';
+                        }
+                    }
+
+                    if (entry === '.') {
+                        if (current === '' || isNaN(current[current.length - 1])) {
+                            current = '0.';
+                            ans += entry;
+                            answerEl.textContent = '0.';
+                            log += current;
+                            historyEl.textContent = log;
+
+                        } else {
+                            current = current.concat('.');
+                            ans = ans.concat('.');
+                            log = ans;
+                            historyEl.textContent = ans;
+                            answerEl.textContent = current;
+                        }
+                        entry = '';
+                        decimal = false;
+
+                    } else if (entry === '#') {
+                        current = '#';
+                        ans += entry;
+                        log += entry;
+                        historyEl.textContent = log;
+                        answerEl.textContent = '#';
+                        entry = '';
+                        decimal = true;
+
+                    } else if (entry === '/') {
+                        current = '/';
+                        ans = round(eval(ans)) + current;
+                        log += current;
+                        historyEl.textContent = log;
+                        answerEl.textContent = '/';
+                        entry = '';
+                        decimal = true;
+
+                    } else if (entry === '*') {
+                        current = '*';
+                        ans = round(eval(ans)) + current;
+                        log += 'x';
+                        historyEl.textContent = log;
+                        answerEl.textContent = 'x';
+                        entry = '';
+                        decimal = true;
+
+                    } else if (entry === '-') {
+                        current = '-';
+                        ans = round(eval(ans)) + current;
+                        log += current;
+                        historyEl.textContent = log;
+                        answerEl.textContent = '-';
+                        entry = '';
+                        decimal = true;
+
+                    } else if (entry === '+') {
+                        current = '+';
+                        ans = round(eval(ans)) + current;
+                        log += current;
+                        historyEl.textContent = log;
+                        answerEl.textContent = '+';
+                        entry = '';
+                        decimal = true;
+
+                    } else if (entry === '=') {
+                        console.log('= button pressed, ans =', ans);
+                        console.log('ans === "6#123456#" ?', ans === '6#123456#');
+                        
+                        if (ans === '6#123456#') {
+                            console.log('Triggering unlock animation...');
+                            showUnlockAnimation();
+                            entry = '';
+                            current = 'noChange';
+                            reset = true;
+                            decimal = true;
+                        } else if (current[current.length - 1] === '.') {
+                            entry = '';
+                        } else {
+                            try {
+                                current = eval(ans).toString();
+                                answerEl.textContent = round(eval(ans));
+                                ans = round(eval(ans));
+                                log += entry + ans;
+                                historyEl.textContent = log;
+                                log = ans;
+                                entry = '';
+                                reset = true;
+                                decimal = true;
+                            } catch (e) {
+                                answerEl.textContent = 'Error';
+                                entry = '';
+                            }
+                        }
+                        current = 'noChange';
+                    }
+                    entry = '';
+
+                    if (reset) {
+                        log = '';
+                    }
+
+                    if (historyEl.textContent.length > 22) {
+                        answerEl.textContent = '0';
+                        historyEl.textContent = 'Digit Limit Met';
+                        current = '';
+                        ans = '';
+                        log = '';
+                        decimal = true;
+                    }
+
+                    console.log('decimal: ' + decimal);
+                    console.log('current: ' + current);
+                    console.log('answer: ' + ans);
+                    console.log(historyEl.textContent.length);
+                });
             });
-        }); // end doc ready function
+        });
     </script>
 </head>
 <body>
-<div class="container">
-    <!--title-->
-    <div id="calculator">
-        <div id="title" class="text-center">
-            <h5><b>Electronic Calculator</b></h5>
+    <div class="overlay"></div>
+    <div class="lock-animation">🔓</div>
+    
+    <div class="container">
+        <div id="calculator">
+            <div id="title" class="text-center">
+                <h5><b>Electronic Calculator</b></h5>
+            </div>
+
+            <div id="entrybox" class="text-right">
+                <div class="entry">
+                    <p id="answer">0</p>
+                </div>
+                <div class="entry">
+                    <p id="history">0</p>
+                </div>
+            </div>
+
+            <div id="buttons">
+                <button class="red" value="ac">AC</button>
+                <button class="red" value="ce">CE</button>
+                <button value="/">&divide;</button>
+                <button value="*">*</button>
+
+                <button value="7">7</button>
+                <button value="8">8</button>
+                <button value="9">9</button>
+                <button value="-">-</button>
+
+                <button value="4">4</button>
+                <button value="5">5</button>
+                <button value="6">6</button>
+                <button value="+">+</button>
+
+                <button value="1">1</button>
+                <button value="2">2</button>
+                <button value="3">3</button>
+                <button value="#">#</button>
+
+                <button id="zero-button" value="0">0</button>
+                <button value=".">.</button>
+                <button value="=">=</button>
+            </div>
         </div>
 
-    <!--entry box-->
-    <div id="entrybox" class="text-right">
-        <div class="entry">
-            <p id="answer">0</p>
-        </div>
-        <div class="entry">
-            <p id="history">0</p>
-        </div>
+        <div id="footer" class="text-center">Follow Free Code Camp simple by zcj </div>
     </div>
-
-    <!--buttons-->
-    <div id="buttons">
-        <button class="red" value="ac">AC</button>
-        <button class="red" value="ce">CE</button>
-        <button value="/">&divide;</button>
-        <button value="*">*</button>
-
-        <button value="7">7</button>
-        <button value="8">8</button>
-        <button value="9">9</button>
-        <button value="-">-</button>
-
-        <button value="4">4</button>
-        <button value="5">5</button>
-        <button value="6">6</button>
-        <button value="+">+</button>
-
-        <button value="1">1</button>
-        <button value="2">2</button>
-        <button value="3">3</button>
-        <button class="invisible">N</button>
-
-        <button id="zero-button" value="0">0</button>
-        <button value=".">.</button>
-        <button id="equal-button" value="=">=</button>
-    </div>
-    </div>
-
-
-    <!--footer-->
-    <div id="footer" class="text-center">Follow Free Code Camp simple by zcj </div>
-</div>
 </body>
 </html>
